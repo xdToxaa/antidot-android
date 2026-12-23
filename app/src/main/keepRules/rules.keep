@@ -1,0 +1,10 @@
+# Add project specific R8 rules here.
+# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+#
+# For more details, see
+#   https://d.android.com/r/tools/r8/keep-rules
+
+# Keep manifest entrypoints and classes referenced by full name at runtime.
+-keep class com.example.pauseapp.MainActivity { *; }
+-keep class com.example.pauseapp.ui.InterventionActivity { *; }
+-keep class com.example.pauseapp.service.AppInterceptService { *; }

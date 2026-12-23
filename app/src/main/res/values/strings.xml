@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Antidot</string>
+    <string name="accessibility_service_description">Определяет открытие выбранных приложений, чтобы показать короткую дыхательную паузу.</string>
+</resources>
