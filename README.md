@@ -7,6 +7,23 @@
 - **Дизайн:** Industrial OLED Monochrome (`#000000` / `#111111` / `#F5F5F5` / `#E5382B`, шрифты `Onest` + `Martian Mono`)
 - **Сторонние зависимости:** отсутствуют (только стандартные AndroidX / Jetpack Compose библиотеки)
 
+## Скачать v1.0.1
+
+**[Скачать `Antidot-v1.0.1.apk` (1,47 МБ)](https://github.com/xdToxaa/antidot-android/releases/download/v1.0.1/Antidot-v1.0.1.apk)** · [Страница релиза v1.0.1](https://github.com/xdToxaa/antidot-android/releases/tag/v1.0.1)
+
+- **SHA-256:** `27ffa25b356a6bbe2bd7580d6ec7c619ca71965833503b1a68f1c3ba84c2c015`
+
+## Скриншоты
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-home.png" width="200" alt="Главный экран" /><br /><sub>Главный экран</sub></td>
+    <td align="center"><img src="docs/screenshots/02-breathing.png" width="200" alt="Дыхательная шторка" /><br /><sub>Дыхательная шторка</sub></td>
+    <td align="center"><img src="docs/screenshots/03-choice.png" width="200" alt="Осознанный выбор" /><br /><sub>Осознанный выбор</sub></td>
+    <td align="center"><img src="docs/screenshots/04-analytics.png" width="200" alt="Локальная аналитика" /><br /><sub>Локальная аналитика</sub></td>
+  </tr>
+</table>
+
 ## Основные возможности
 
 - **Перехват запуска выбранных приложений:** `AccessibilityService` отслеживает смену окон, фильтрует системные слои (`TYPE_APPLICATION` vs `TYPE_SYSTEM`) и защищён от ложных срабатываний на скриншоты, шторку уведомлений, клавиатуры и шеринг.
@@ -66,7 +83,5 @@ app/src/test/java/com/example/pauseapp/
 
 ## План на v1.1
 
-- Публикация подписанного `app-release.apk` в **GitHub Releases**.
-- Добавление реальных скриншотов в `README.md`.
 - Компактный индикатор стрика на главном экране.
 - Пользовательские вопросы-триггеры и гибкое расписание.
