@@ -1,6 +1,14 @@
-# Antidot
-
-Бесплатное офлайн-приложение для Android, которое добавляет короткую осознанную паузу перед открытием **любых** выбранных приложений — мессенджеров, соцсетей, видео, браузера или игр.
+<div align="center">
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" width="76" height="76" alt="Antidot" />
+  <h1>Antidot</h1>
+  <p>Бесплатное офлайн-приложение для Android, которое добавляет короткую осознанную паузу перед открытием <b>любых</b> выбранных приложений — мессенджеров, соцсетей, видео, браузера или игр.</p>
+  <p>
+    <a href="https://github.com/xdToxaa/antidot-android/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/Release-v1.1.0-111111?style=flat-square" alt="Release v1.1.0" /></a>
+    <img src="https://img.shields.io/badge/Android-8.0%2B-111111?style=flat-square" alt="Android 8.0+" />
+    <img src="https://img.shields.io/badge/INTERNET-none-E5382B?style=flat-square" alt="No INTERNET permission" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-111111?style=flat-square" alt="License MIT" /></a>
+  </p>
+</div>
 
 Без подписки, аккаунтов, рекламы и доступа в интернет. Весит 1,5 МБ, весь код открыт под лицензией [MIT](LICENSE).
 
@@ -48,29 +56,16 @@ Android показывает предупреждение при включен�
 >
 > **Если сервис сам отключается:** на MIUI / HyperOS / One UI / ColorOS откройте настройки батареи для Antidot и выберите **«Без ограничений»**.
 
+## Обратная связь
+
+Нашли баг, ложное срабатывание или есть идея? Создайте обращение в [GitHub Issues](https://github.com/xdToxaa/antidot-android/issues) — приложите модель телефона, версию Android и прошивку (MIUI / HyperOS / One UI и т.п.).
+
 ## Для разработчиков
 
 ```powershell
-# Юнит-тесты и debug-сборка
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
-<details>
-<summary>Подписанная релизная сборка (R8, ~1,5 МБ)</summary>
-
-1. Скопируйте `keystore.properties.example` в `keystore.properties`.
-2. Укажите путь и пароли к вашему `.jks`-ключу (`keystore.properties` и `*.jks` исключены в `.gitignore`).
-3. Запустите:
-
-```powershell
-.\gradlew.bat :app:assembleRelease
-```
-
-APK появится в `app/build/outputs/apk/release/app-release.apk`.
-
-</details>
-
 - [CHANGELOG.md](CHANGELOG.md) — история изменений
 - [docs/roadmap.md](docs/roadmap.md) — план развития
-- [docs/product-analytics.md](docs/product-analytics.md) — анонимные наблюдения и проверка гипотез
 - [LICENSE](LICENSE) — MIT
