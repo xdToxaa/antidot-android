@@ -14,7 +14,7 @@ val keystoreProps = Properties().apply {
 val hasReleaseSigning = keystorePropsFile.exists()
 
 android {
-    namespace = "com.example.pauseapp"
+    namespace = "app.antidot"
     compileSdk {
         version = release(37)
     }
