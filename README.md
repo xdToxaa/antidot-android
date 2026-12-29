@@ -67,5 +67,4 @@ Android показывает предупреждение при включен�
 ```
 
 - [CHANGELOG.md](CHANGELOG.md) — история изменений
-- [docs/roadmap.md](docs/roadmap.md) — план развития
 - [LICENSE](LICENSE) — MIT
