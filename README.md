@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" width="76" height="76" alt="Antidot" />
+  <img src="docs/icon.svg" width="76" height="76" alt="Antidot" />
   <h1>Antidot</h1>
   <p>Бесплатное офлайн-приложение для Android, которое добавляет короткую осознанную паузу перед открытием <b>любых</b> выбранных приложений — мессенджеров, соцсетей, видео, браузера или игр.</p>
   <p>
