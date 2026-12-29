@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.pauseapp.data.MAX_PAUSE_SECONDS
 import com.example.pauseapp.ui.theme.CanvasBlack
 import com.example.pauseapp.ui.theme.Hairline
 import com.example.pauseapp.ui.theme.InkPrimary
@@ -67,8 +68,8 @@ private enum class BreathPhase(val label: String) {
     EXHALE("Выдох"),
 }
 
-private fun triggerGentleVibration(context: Context) {
-    runCatching {
+private fun triggerGentleVibration(context: Context): Boolean {
+    return runCatching {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
             manager?.defaultVibrator
@@ -76,8 +77,13 @@ private fun triggerGentleVibration(context: Context) {
             @Suppress("DEPRECATION")
             context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
-        vibrator?.vibrate(VibrationEffect.createOneShot(45L, 90))
-    }
+        if (vibrator != null && vibrator.hasVibrator()) {
+            vibrator.vibrate(VibrationEffect.createOneShot(45L, 90))
+            true
+        } else {
+            false
+        }
+    }.getOrDefault(false)
 }
 
 @Composable
@@ -86,14 +92,18 @@ fun BreathingCurtain(
     appIcon: ImageBitmap?,
     sessionKey: Int,
     durationSeconds: Int = 10,
+    bonusSeconds: Int = 0,
+    isPeakHourBoost: Boolean = false,
     onCompleted: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val totalSeconds = durationSeconds.coerceIn(5, 30)
+    val totalSeconds = durationSeconds.coerceIn(5, MAX_PAUSE_SECONDS)
     val totalDurationMs = totalSeconds * 1_000
-    val inhaleMs = totalDurationMs / 2
-    val exhaleMs = totalDurationMs - inhaleMs
+    val cycleCount = ((totalSeconds + 5) / 10).coerceAtLeast(1)
+    val cycleDurationMs = totalDurationMs / cycleCount
+    val inhaleMs = cycleDurationMs / 2
+    val exhaleMs = cycleDurationMs - inhaleMs
 
     val progress = remember(sessionKey, totalSeconds) { Animatable(0f) }
     var phase by remember(sessionKey, totalSeconds) { mutableStateOf(BreathPhase.INHALE) }
@@ -112,21 +122,25 @@ fun BreathingCurtain(
         val breathEasing = CubicBezierEasing(0.37f, 0f, 0.63f, 1f)
         progress.snapTo(0f)
 
-        phase = BreathPhase.INHALE
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        triggerGentleVibration(context)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = inhaleMs, easing = breathEasing)
-        )
+        repeat(cycleCount) {
+            phase = BreathPhase.INHALE
+            if (!triggerGentleVibration(context)) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = inhaleMs, easing = breathEasing)
+            )
 
-        phase = BreathPhase.EXHALE
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        triggerGentleVibration(context)
-        progress.animateTo(
-            targetValue = 0f,
-            animationSpec = tween(durationMillis = exhaleMs, easing = breathEasing)
-        )
+            phase = BreathPhase.EXHALE
+            if (!triggerGentleVibration(context)) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            progress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = exhaleMs, easing = breathEasing)
+            )
+        }
 
         onCompleted()
     }
@@ -227,7 +241,11 @@ fun BreathingCurtain(
                             .background(SignalAccent)
                     )
                     Text(
-                        text = "${appName.uppercase()} · ДЫХАНИЕ",
+                        text = when {
+                            isPeakHourBoost && bonusSeconds > 0 -> "${appName.uppercase()} · ПИК · +${bonusSeconds}С"
+                            bonusSeconds > 0 -> "${appName.uppercase()} · +${bonusSeconds}С"
+                            else -> "${appName.uppercase()} · ДЫХАНИЕ"
+                        },
                         fontSize = 11.sp,
                         fontFamily = MartianMonoFontFamily,
                         fontWeight = FontWeight.Medium,

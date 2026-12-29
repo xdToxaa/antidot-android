@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.Calendar
+import java.util.concurrent.Executors
 
 data class TodayStats(
     val totalAttempts: Int,
@@ -62,6 +63,7 @@ private class AttemptDbHelper(context: Context) : SQLiteOpenHelper(
 class AttemptStore private constructor(context: Context) {
 
     private val dbHelper = AttemptDbHelper(context)
+    private val writeExecutor = Executors.newSingleThreadExecutor()
 
     fun recordAttempt(packageName: String, timestamp: Long = System.currentTimeMillis()): Long {
         val values = ContentValues().apply {
@@ -70,6 +72,17 @@ class AttemptStore private constructor(context: Context) {
             put(AttemptDbHelper.COL_USER_CANCELLED, 0)
         }
         return dbHelper.writableDatabase.insert(AttemptDbHelper.TABLE_ATTEMPTS, null, values)
+    }
+
+    fun recordAttemptAsync(
+        packageName: String,
+        timestamp: Long = System.currentTimeMillis(),
+        onRecorded: (Long) -> Unit,
+    ) {
+        writeExecutor.execute {
+            val id = recordAttempt(packageName, timestamp)
+            onRecorded(id)
+        }
     }
 
     fun markAttemptCancelled(attemptId: Long) {
@@ -83,6 +96,13 @@ class AttemptStore private constructor(context: Context) {
             "${AttemptDbHelper.COL_ID} = ?",
             arrayOf(attemptId.toString())
         )
+    }
+
+    fun markAttemptCancelledAsync(attemptId: Long) {
+        if (attemptId <= 0L) return
+        writeExecutor.execute {
+            markAttemptCancelled(attemptId)
+        }
     }
 
     fun countAttemptsLast24Hours(
@@ -152,6 +172,49 @@ class AttemptStore private constructor(context: Context) {
                 }
             }
         return result
+    }
+
+    fun getCurrentStreakDays(nowMs: Long = System.currentTimeMillis()): Int {
+        val query = """
+            SELECT ${AttemptDbHelper.COL_TIMESTAMP}
+            FROM ${AttemptDbHelper.TABLE_ATTEMPTS}
+            WHERE ${AttemptDbHelper.COL_USER_CANCELLED} = 1
+        """.trimIndent()
+
+        val timestamps = ArrayList<Long>()
+        dbHelper.readableDatabase
+            .rawQuery(query, null)
+            .use { cursor ->
+                while (cursor.moveToNext()) {
+                    timestamps.add(cursor.getLong(0))
+                }
+            }
+        return computeCurrentStreakDays(timestamps, nowMs)
+    }
+
+    fun getPeakAutopilotHours(nowMs: Long = System.currentTimeMillis()): Set<Int> {
+        val since = nowMs - 8L * DAY_MS
+        val query = """
+            SELECT ${AttemptDbHelper.COL_PACKAGE_NAME}, ${AttemptDbHelper.COL_TIMESTAMP}, ${AttemptDbHelper.COL_USER_CANCELLED}
+            FROM ${AttemptDbHelper.TABLE_ATTEMPTS}
+            WHERE ${AttemptDbHelper.COL_TIMESTAMP} >= ?
+        """.trimIndent()
+
+        val records = ArrayList<AttemptRecord>()
+        dbHelper.readableDatabase
+            .rawQuery(query, arrayOf(since.toString()))
+            .use { cursor ->
+                while (cursor.moveToNext()) {
+                    records.add(
+                        AttemptRecord(
+                            packageName = cursor.getString(0),
+                            timestampMs = cursor.getLong(1),
+                            userCancelled = cursor.getInt(2) != 0,
+                        )
+                    )
+                }
+            }
+        return computePeakAutopilotHours(records, nowMs)
     }
 
     fun getAnalyticsSnapshot(nowMs: Long = System.currentTimeMillis()): AnalyticsSnapshot {

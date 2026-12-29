@@ -58,6 +58,18 @@ import com.example.pauseapp.ui.theme.SignalAccent
 import com.example.pauseapp.ui.theme.SurfaceCard
 import com.example.pauseapp.ui.theme.SurfaceInset
 
+private fun formatRussianPlural(count: Int, one: String, few: String, many: String): String {
+    val safe = count.coerceAtLeast(0)
+    val mod100 = safe % 100
+    val mod10 = safe % 10
+    val word = when {
+        mod10 == 1 && mod100 != 11 -> one
+        mod10 in 2..4 && mod100 !in 12..14 -> few
+        else -> many
+    }
+    return "$safe $word"
+}
+
 private val OpenedBarColor = Color(0xFF333333)
 private val CardShape = RoundedCornerShape(12.dp)
 
@@ -256,7 +268,7 @@ private fun KpiGridCard(
                 label = "ПИК АВТОПИЛОТА",
                 value = if (peakHour != null) "${peakHour.toString().padStart(2, '0')}:00" else "—",
                 valueColor = if (peakHour != null) SignalAccent else InkMuted,
-                subtitle = if (peakHour != null) "${snapshot.peakHourAttempts} попыток" else "нет данных",
+                subtitle = if (peakHour != null) formatRussianPlural(snapshot.peakHourAttempts, "попытка", "попытки", "попыток") else "нет данных",
                 modifier = Modifier.weight(1f),
             )
         }
@@ -707,7 +719,8 @@ private fun TopAppRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${stat.totalAttempts} попыток · ${stat.cancelledCount} удержаний",
+                    text = "${formatRussianPlural(stat.totalAttempts, "попытка", "попытки", "попыток")} · " +
+                        formatRussianPlural(stat.cancelledCount, "удержание", "удержания", "удержаний"),
                     fontSize = 10.sp,
                     fontFamily = MartianMonoFontFamily,
                     color = InkSecondary,

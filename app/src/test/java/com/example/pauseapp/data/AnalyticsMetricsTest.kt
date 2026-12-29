@@ -222,6 +222,68 @@ class AnalyticsMetricsTest {
     }
 
     @Test
+    fun computeCurrentStreakDays_matchesSnapshotStreakAndHandlesEmpty() {
+        val now = utcMs(2026, 3, 15, 18, 0)
+        assertEquals(0, computeCurrentStreakDays(emptyList(), now, utc))
+
+        val cancelledTimestamps = listOf(
+            utcMs(2026, 3, 15, 9, 0),
+            utcMs(2026, 3, 14, 12, 0),
+            utcMs(2026, 3, 13, 23, 0),
+            // Gap on March 12
+            utcMs(2026, 3, 11, 12, 0),
+        )
+        assertEquals(3, computeCurrentStreakDays(cancelledTimestamps, now, utc))
+
+        val yesterdayOnly = listOf(
+            utcMs(2026, 3, 14, 12, 0),
+            utcMs(2026, 3, 13, 8, 0),
+        )
+        assertEquals(2, computeCurrentStreakDays(yesterdayOnly, now, utc))
+    }
+
+    @Test
+    fun computePeakAutopilotHours_usesRelativeThresholdCapturesBimodalAndCapsAtSix() {
+        val now = utcMs(2026, 3, 15, 23, 59)
+        // Max = 13 -> ceil(13 * 0.6) = 8 -> captures both daytime (11,13,14) and evening (19,20) waves
+        val records = buildList {
+            // Older than 7d window -> ignored (15 attempts at hour 9)
+            repeat(15) { add(AttemptRecord("com.x", utcMs(2026, 3, 1, 9, it), false)) }
+            // Daytime wave
+            repeat(13) { add(AttemptRecord("com.x", utcMs(2026, 3, 14, 11, it), false)) }
+            repeat(12) { add(AttemptRecord("com.x", utcMs(2026, 3, 13, 13, it), false)) }
+            repeat(13) { add(AttemptRecord("com.x", utcMs(2026, 3, 12, 14, it), false)) }
+            // Evening wave
+            repeat(8) { add(AttemptRecord("com.x", utcMs(2026, 3, 14, 19, it), false)) }
+            repeat(11) { add(AttemptRecord("com.x", utcMs(2026, 3, 15, 20, it), false)) }
+            // Below 60% threshold (7 < 8) -> excluded
+            repeat(7) { add(AttemptRecord("com.x", utcMs(2026, 3, 15, 18, it), false)) }
+        }
+
+        val peaks = computePeakAutopilotHours(records, now, utc)
+        assertEquals(setOf(11, 13, 14, 19, 20), peaks)
+        assertEquals("Пик: 11:00, 13:00, 14:00, 19:00, 20:00 (+10с)", formatPeakHoursLabel(peaks))
+        assertEquals("Нужно 3+ попыток в один час за 7д", formatPeakHoursLabel(emptySet()))
+
+        // Verify cap at 6 slots when 7 hours qualify
+        val flatRecords = buildList {
+            listOf(8, 9, 10, 11, 12, 13, 14).forEach { h ->
+                repeat(4) { add(AttemptRecord("com.x", utcMs(2026, 3, 15, h, it), false)) }
+            }
+        }
+        val flatPeaks = computePeakAutopilotHours(flatRecords, now, utc)
+        assertEquals(6, flatPeaks.size)
+        assertEquals(setOf(8, 9, 10, 11, 12, 13), flatPeaks)
+
+        // Verify minimum threshold of 3
+        val lowRecords = listOf(
+            AttemptRecord("com.x", utcMs(2026, 3, 15, 10, 0), false),
+            AttemptRecord("com.x", utcMs(2026, 3, 15, 10, 5), false),
+        )
+        assertTrue(computePeakAutopilotHours(lowRecords, now, utc).isEmpty())
+    }
+
+    @Test
     fun formatSavedTimeShort_handlesEdgeCases() {
         assertEquals("0 МИН", formatSavedTimeShort(-15))
         assertEquals("0 МИН", formatSavedTimeShort(0))
@@ -249,11 +311,17 @@ class AnalyticsMetricsTest {
         assertFalse(summary.contains(secretPkg2))
         assertFalse(summary.contains("instagram", ignoreCase = true))
         assertFalse(summary.contains("musically", ignoreCase = true))
-        assertTrue(summary.contains("3"))
-        assertTrue(summary.contains("66%"))
-        assertTrue(summary.contains("20 МИН"))
-        assertTrue(summary.contains("20:00"))
-        assertTrue(summary.contains("2 дн."))
-        assertTrue(summary.contains("30 МИН"))
+        assertTrue(summary.contains("Antidot — анонимная сводка за 7 дней"))
+        assertTrue(summary.contains("Попыток: 3 (~0.4/день · макс 2 в ВС, мин 0 в ПН)"))
+        assertTrue(summary.contains("Удержано: 2 (66%) · Открыто: 1"))
+        assertTrue(summary.contains("Сэкономлено: 20 МИН · Серия: 2 дн."))
+        assertTrue(summary.contains("По дням (попытки/удержания):"))
+        assertTrue(summary.contains("СБ 1/1 · ВС 2/1"))
+        assertTrue(summary.contains("Время суток:"))
+        assertTrue(summary.contains("Ночь (00–05): 0 · Утро (06–11): 0 · День (12–17): 1 · Вечер (18–23): 2"))
+        assertTrue(summary.contains("Пиковый час: 20:00 (2)"))
+        assertTrue(summary.contains("Концентрация (анонимно, топ-2):"))
+        assertTrue(summary.contains("#1: 2 поп. (50% удерж.) · #2: 1 поп. (100% удерж.)"))
+        assertTrue(summary.contains("За всё время: 4 попыток, 3 удержано (75%), 30 МИН"))
     }
 }
